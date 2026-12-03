@@ -126,10 +126,20 @@ export function Search() {
             className="field h-12 pl-12 pr-12 text-[15px]"
             placeholder={connected ? "Search your library and Spotify…" : "Search your library…"}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onFocus={() => setFocused(true)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setFocused(true);
+            }}
+            // The page focuses the field so you can type straight away, but the
+            // recent-searches list only opens when you click into it or type.
+            onMouseDown={() => setFocused(true)}
             onBlur={() => setTimeout(() => setFocused(false), 150)}
-            onKeyDown={(e) => e.key === "Escape" && setQ("")}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                if (focused) setFocused(false);
+                else setQ("");
+              }
+            }}
             aria-label="Search"
           />
           {q && (
@@ -140,7 +150,13 @@ export function Search() {
         </div>
         <AnimatePresence>
           {focused && sugg.length > 0 && (
-            <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="panel absolute inset-x-0 top-[54px] z-20 py-1.5">
+            <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 top-[56px] z-40 rounded-2xl py-2"
+              style={{
+                background: "rgb(var(--surface))",
+                border: "1px solid rgb(var(--sky))",
+                boxShadow: "0 14px 30px -12px rgb(var(--navy) / .45), inset 0 1px 0 rgb(255 255 255 / .6)",
+              }}
+            >
               {!q && <div className="px-4 pb-1 text-[10.5px] font-bold uppercase tracking-[0.18em] opacity-60">Recent searches</div>}
               {sugg.map((s) => (
                 <div key={s} className="group flex items-center gap-3 px-4 py-1.5 hover:bg-sky/30">
@@ -154,7 +170,7 @@ export function Search() {
                 </div>
               ))}
               {!q && history.length > 0 && (
-                <button className="mx-4 mt-1 text-[12px] font-bold text-ocean hover:underline" onMouseDown={async (e) => { e.preventDefault(); await api.searchHistoryClear(); setHistory([]); }}>
+                <button className="mx-4 mb-0.5 mt-2 text-[12px] font-bold text-ocean hover:underline" onMouseDown={async (e) => { e.preventDefault(); await api.searchHistoryClear(); setHistory([]); }}>
                   Clear search history
                 </button>
               )}
