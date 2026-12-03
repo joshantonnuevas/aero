@@ -142,9 +142,9 @@ export default function App() {
                       animation to wait on, so a page can never be left blank. */}
                   <motion.div
                     key={routeKey}
-                    initial={{ opacity: 0.4, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.14, ease: "easeOut" }}
+                    initial={{ opacity: 0.6 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.12, ease: "easeOut" }}
                     className={route.name === "now-playing" ? "h-full" : ""}
                   >
                     <PageBoundary key={routeKey}>

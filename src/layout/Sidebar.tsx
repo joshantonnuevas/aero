@@ -43,18 +43,8 @@ export function Sidebar() {
           const active = n.match.includes(route.name);
           return (
             <button key={n.label} className="nav-item" data-active={active} onClick={() => navigate(n.route)} aria-current={active ? "page" : undefined}>
-              {active && (
-                <motion.span
-                  layoutId="nav-pill"
-                  className="absolute inset-0 rounded-xl"
-                  style={{
-                    background: "linear-gradient(180deg, #fff 0%, rgb(var(--baby)) 55%, rgb(var(--sky) / .7) 100%)",
-                    border: "1px solid rgb(var(--sky))",
-                    boxShadow: "inset 0 1px 0 #fff, 0 2px 6px rgb(var(--ocean) / .25)",
-                  }}
-                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                />
-              )}
+              {/* The pill fades in place (no sliding or stretching between items). */}
+              <span className="nav-pill" aria-hidden />
               <span className={`relative ${active ? "text-ocean" : ""}`}><Icon name={n.icon} size={19} /></span>
               <span className="relative">{n.label}</span>
             </button>
