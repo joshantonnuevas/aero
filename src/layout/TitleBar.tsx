@@ -1,5 +1,6 @@
 import { isTauri } from "@/lib/ipc";
 import { useUi } from "@/stores/ui";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 
 async function win() {
@@ -50,6 +51,7 @@ export function TitleBar() {
         AERØ · MEDIA STATION
       </span>
       <div data-tauri-drag-region className="flex-1 self-stretch" />
+      <LcdClock />
       {isTauri && (
         <div className="flex items-center gap-1.5">
           <WinBtn label="Minimize" icon="minimize" onClick={async () => (await win()).minimize()} />
@@ -79,5 +81,30 @@ function WinBtn({ label, icon, onClick, danger }: { label: string; icon: string;
     >
       <Icon name={icon} size={11} />
     </button>
+  );
+}
+
+/** Little retro LCD clock with a blinking colon. Re-renders once a minute at most. */
+function LcdClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const d = new Date();
+      setNow(d);
+      t = setTimeout(tick, 60_000 - d.getSeconds() * 1000 - d.getMilliseconds() + 50);
+    };
+    tick();
+    return () => clearTimeout(t);
+  }, []);
+  const h = now.getHours() % 12 || 12;
+  const m = String(now.getMinutes()).padStart(2, "0");
+  return (
+    <span data-tauri-drag-region className="lcd pointer-events-none mr-1 hidden px-2 text-[17px] leading-[22px] tabular-nums sm:inline-block" aria-label={`${h}:${m}`}>
+      {h}
+      <span className="lcd-blink">:</span>
+      {m}
+      <span className="ml-1 text-[12px] opacity-70">{now.getHours() < 12 ? "AM" : "PM"}</span>
+    </span>
   );
 }

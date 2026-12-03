@@ -6,17 +6,31 @@ import { isTauri } from "@/lib/ipc";
 import { fileUrl } from "@/lib/media";
 import { usePlayer } from "@/stores/player";
 import { useSettings } from "@/stores/settings";
-import { useUi, toast } from "@/stores/ui";
+import { useUi } from "@/stores/ui";
+import { GLOBAL_SHORTCUTS } from "./shortcutList";
 import { useLibrary } from "@/stores/library";
 import { useCurrentLike } from "./useCurrentLike";
 
 export function useTheme() {
   const theme = useSettings((s) => s.theme);
   const reduce = useSettings((s) => s.reduceMotion);
+  const ambient = useSettings((s) => s.ambient);
+  useEffect(() => {
+    document.documentElement.dataset.ambient = ambient && !reduce ? "on" : "off";
+  }, [ambient, reduce]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.classList.toggle("reduce-motion", reduce);
   }, [theme, reduce]);
+
+  // Freeze every CSS animation while the window is minimized or hidden, so
+  // AERØ costs nothing in the background.
+  useEffect(() => {
+    const sync = () => (document.documentElement.dataset.anim = document.hidden ? "paused" : "running");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
 }
 
 export function useEqSync() {
@@ -99,24 +113,32 @@ export function useGlobalShortcuts() {
   useEffect(() => {
     if (!isTauri || !loaded) return;
     let cancelled = false;
-    const keys = ["CommandOrControl+Alt+Space", "CommandOrControl+Alt+Right", "CommandOrControl+Alt+Left", "CommandOrControl+Alt+Up", "CommandOrControl+Alt+Down"];
+    const keys = GLOBAL_SHORTCUTS.map((g) => g.accel);
     (async () => {
       const gs = await import("@tauri-apps/plugin-global-shortcut");
-      await gs.unregister(keys).catch(() => undefined);
+      // Also clear the old Ctrl+Alt+Space binding from earlier versions.
+      await gs.unregister([...keys, "CommandOrControl+Alt+Space"]).catch(() => undefined);
       if (!enabled || cancelled) return;
-      try {
-        await gs.register(keys, (ev) => {
-          if (ev.state !== "Pressed") return;
-          const p = usePlayer.getState();
-          if (ev.shortcut.endsWith("Space")) p.togglePlay();
-          else if (ev.shortcut.endsWith("Right")) p.next();
-          else if (ev.shortcut.endsWith("Left")) p.prev();
-          else if (ev.shortcut.endsWith("Up")) p.setVolume(p.volume + 0.05);
-          else if (ev.shortcut.endsWith("Down")) p.setVolume(p.volume - 0.05);
-        });
-      } catch (e) {
-        toast(`Some global shortcuts are taken by another app (${String(e)}).`, "error");
+      // Register one at a time: a key another app already owns is skipped
+      // quietly (and listed in Settings) instead of failing the whole set.
+      const taken: string[] = [];
+      for (const g of GLOBAL_SHORTCUTS) {
+        if (cancelled) return;
+        try {
+          await gs.register(g.accel, (ev) => {
+            if (ev.state !== "Pressed") return;
+            const p = usePlayer.getState();
+            if (g.action === "toggle") p.togglePlay();
+            else if (g.action === "next") p.next();
+            else if (g.action === "prev") p.prev();
+            else if (g.action === "up") p.setVolume(p.volume + 0.05);
+            else p.setVolume(p.volume - 0.05);
+          });
+        } catch {
+          taken.push(g.label);
+        }
       }
+      if (!cancelled) useUi.getState().setTakenShortcuts(taken);
     })();
     return () => {
       cancelled = true;

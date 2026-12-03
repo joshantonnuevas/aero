@@ -26,6 +26,9 @@ export interface MenuItem {
 }
 
 interface UiState {
+  /** Global shortcuts another app already owns (skipped at startup). */
+  takenShortcuts: string[];
+  setTakenShortcuts: (keys: string[]) => void;
   route: Route;
   back: Route[];
   forward: Route[];
@@ -60,6 +63,8 @@ export const useUi = create<UiState>((set, get) => ({
   lyricsOpen: false,
   mini: false,
   toasts: [],
+  takenShortcuts: [],
+  setTakenShortcuts: (takenShortcuts) => set({ takenShortcuts }),
   modal: null,
   menu: null,
   navigate: (r) => {

@@ -29,6 +29,7 @@ import { SpotifyAlbumPage, SpotifyArtistPage, SpotifyPlaylistPage } from "@/page
 import { Settings } from "@/pages/Settings";
 import { NowPlaying } from "@/pages/NowPlaying";
 import { PageBoundary, PageLoading } from "@/components/PageBoundary";
+import { Ambient } from "@/components/Ambient";
 import {
   useDropImport, useEqSync, useGlobalShortcuts, useKeyboard, useMediaSession, useMiniWindow, useTheme, useTrackNotifications,
 } from "@/hooks/useAppEffects";
@@ -123,6 +124,7 @@ export default function App() {
         <MiniPlayer />
       ) : (
         <div className="desktop flex h-full flex-col">
+          <Ambient />
           <div className="pinstripe pointer-events-none fixed inset-0" />
           <TitleBar />
           <div className="relative flex min-h-0 flex-1 p-2">

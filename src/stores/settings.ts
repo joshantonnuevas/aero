@@ -9,6 +9,8 @@ export interface Settings {
   userName: string;
   visualizer: VisualizerStyle;
   reduceMotion: boolean;
+  /** Drifting aqua background, bubbles and sparkles. */
+  ambient: boolean;
   crossfade: number;
   eqEnabled: boolean;
   eqGains: number[];
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   userName: "",
   visualizer: "bars",
   reduceMotion: false,
+  ambient: true,
   crossfade: 0,
   eqEnabled: true,
   eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],

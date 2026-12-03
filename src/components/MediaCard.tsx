@@ -35,6 +35,9 @@ export function MediaCard({ title, subtitle, artwork, mosaic, round, onOpen, onP
         ) : (
           <Cover src={artwork} seed={title} className="aspect-square w-full" rounded={round ? "rounded-full" : "rounded-xl"} icon={round ? "user" : "disc"} />
         )}
+        <span className={`pointer-events-none absolute inset-0 overflow-hidden ${round ? "rounded-full" : "rounded-xl"}`} aria-hidden>
+          <span className="sheen" />
+        </span>
         {badge && <div className="absolute left-2 top-2">{badge}</div>}
         {onPlay && (
           <button

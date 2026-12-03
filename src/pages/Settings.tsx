@@ -105,7 +105,8 @@ function Appearance() {
       </div>
       <label className="mb-1 block text-[13.5px] font-semibold">Your name</label>
       <input className="field mb-3 max-w-sm" placeholder="Shown in the Home greeting" value={s.userName} maxLength={40} onChange={(e) => s.set("userName", e.target.value)} />
-      <Toggle label="Reduce motion" desc="Calmer animations and a still visualizer." checked={s.reduceMotion} onChange={(v) => s.set("reduceMotion", v)} />
+      <Toggle label="Background animation" desc="Drifting aqua light, rising bubbles and sparkles behind the app. Pauses automatically while AERØ is minimized." checked={s.ambient && !s.reduceMotion} onChange={(v) => s.set("ambient", v)} />
+      <Toggle label="Reduce motion" desc="Calmer animations, no background animation and a still visualizer." checked={s.reduceMotion} onChange={(v) => s.set("reduceMotion", v)} />
     </Card>
   );
 }
@@ -315,10 +316,17 @@ function PlaybackSection() {
 }
 
 function ShortcutSection() {
+  const taken = useUi((u) => u.takenShortcuts);
   const s = useSettings();
   return (
     <Card title="Keyboard shortcuts" icon="keyboard">
       <Toggle label="Global shortcuts" desc="Control AERØ with Ctrl+Alt shortcuts even when it isn't focused. Media keys also work through Windows media controls." checked={s.globalShortcuts} onChange={(v) => s.set("globalShortcuts", v)} />
+      {s.globalShortcuts && taken.length > 0 && (
+        <p className="muted -mt-1 mb-3 text-[12px]">
+          <Icon name="info" size={12} className="mr-1 inline text-ocean" />
+          {taken.join(", ")} {taken.length === 1 ? "is" : "are"} already used by another app, so AERØ left {taken.length === 1 ? "it" : "them"} alone. The other shortcuts and your media keys still work.
+        </p>
+      )}
       <table className="mt-3 w-full text-[13px]">
         <tbody>
           {SHORTCUTS.map((sc) => (
