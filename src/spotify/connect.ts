@@ -30,6 +30,19 @@ let deviceId: string | null = null;
 let lastProgress = 0;
 let lastDuration = 0;
 let ignoreUntil = 0;
+// After a seek, Spotify keeps reporting the old position for a moment (and a
+// poll may already be in flight). Hold the new position until Spotify catches up.
+let seekTarget: number | null = null;
+let seekUntil = 0;
+
+function staleAfterSeek(progressMs: number): boolean {
+  if (seekTarget === null) return false;
+  if (Date.now() > seekUntil || Math.abs(progressMs - seekTarget) < 1500) {
+    seekTarget = null;
+    return false;
+  }
+  return true;
+}
 
 export function bindConnect(h: Handlers) {
   handlers = h;
@@ -99,6 +112,8 @@ export async function connectPlay(track: PlayableTrack, startAt = 0): Promise<vo
   if (!track.uri) return;
   deviceId = await resolveDevice();
   currentUri = track.uri;
+  seekTarget = startAt > 0 ? startAt * 1000 : null;
+  seekUntil = Date.now() + 4000;
   lastProgress = startAt * 1000;
   lastDuration = track.duration * 1000;
   ignoreUntil = Date.now() + 2500;
@@ -119,6 +134,8 @@ export async function connectPause(): Promise<void> {
 
 export async function connectSeek(sec: number): Promise<void> {
   lastProgress = sec * 1000;
+  seekTarget = sec * 1000;
+  seekUntil = Date.now() + 4000;
   ignoreUntil = Date.now() + 1500;
   await spotify.seek(sec * 1000, deviceId);
 }
@@ -153,6 +170,7 @@ async function poll() {
   } catch {
     return;
   }
+  if (s?.item?.uri === currentUri && staleAfterSeek(s.progress_ms ?? 0)) return;
   if (Date.now() < ignoreUntil) {
     if (s?.item?.uri === currentUri) handlers.tick({ position: (s.progress_ms ?? 0) / 1000, duration: s.item.duration_ms / 1000, playing: s.is_playing, deviceName: s.device?.name ?? null });
     return;
