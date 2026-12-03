@@ -60,6 +60,8 @@ pub struct AppInfo {
     tauri_version: String,
     redirect_uri: String,
     supported_formats: Vec<String>,
+    /// This PC's name, which is also how the Spotify desktop app names itself in Spotify Connect.
+    computer_name: String,
 }
 
 #[tauri::command]
@@ -70,6 +72,7 @@ pub fn app_info(app: AppHandle, state: State<AppState>) -> AppInfo {
         tauri_version: tauri::VERSION.to_string(),
         redirect_uri: spotify::REDIRECT_URI.to_string(),
         supported_formats: library::SUPPORTED.iter().map(|s| s.to_string()).collect(),
+        computer_name: std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_default(),
     }
 }
 
@@ -588,6 +591,14 @@ pub async fn spotify_refresh(state: State<'_, AppState>) -> Res<TokenSet> {
     let tokens = spotify::refresh(&client_id, &old.refresh_token).await?;
     save_tokens(&state, &client_id, &tokens)?;
     Ok(tokens)
+}
+
+/// Starts (or focuses) the Spotify desktop app so it shows up as a Connect device on this PC.
+#[tauri::command]
+pub fn spotify_open_desktop(app: AppHandle) -> Res<()> {
+    app.opener()
+        .open_url("spotify:", None::<&str>)
+        .map_err(|_| "Couldn't start Spotify on this PC. Is the Spotify desktop app installed?".to_string())
 }
 
 #[tauri::command]

@@ -63,6 +63,7 @@ export const api = {
   searchHistoryClear: () => invoke<void>("search_history_clear"),
 
   spotifySession: () => invoke<{ clientId: string | null; tokens: TokenSet | null }>("spotify_session"),
+  spotifyOpenDesktop: () => invoke<void>("spotify_open_desktop"),
   spotifyLogin: (clientId: string) => invoke<TokenSet>("spotify_login", { clientId }),
   spotifyRefresh: () => invoke<TokenSet>("spotify_refresh"),
   spotifyLogout: () => invoke<void>("spotify_logout"),
