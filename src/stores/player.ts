@@ -31,6 +31,8 @@ interface PlayerState {
   repeat: RepeatMode;
   error: string | null;
   deviceName: string | null;
+  /** performance.now() when `position` was last measured (for smooth interpolation). */
+  posAt: number;
   restored: boolean;
 
   playTracks: (tracks: PlayableTrack[], start?: number, opts?: { shuffle?: boolean }) => void;
@@ -72,6 +74,7 @@ export function localToPlayable(t: Track): PlayableTrack {
 let loadSerial = 0;
 let crossfadeStarted = false;
 let recorded = false;
+let counted = false;
 let errorStreak = 0;
 
 export const usePlayer = create<PlayerState>((set, get) => {
@@ -85,6 +88,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     const prev = current();
     crossfadeStarted = false;
     recorded = false;
+    counted = false;
     set({ index, position: opts.startAt ?? 0, duration: t.duration, status: opts.autoplay ? "loading" : "paused", error: null });
 
     if (t.source === "local") {
@@ -129,10 +133,15 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
   const maybeRecord = (pos: number) => {
     const t = current();
-    if (!t || recorded) return;
-    if (pos >= Math.min(30, Math.max(5, t.duration * 0.5))) {
+    if (!t) return;
+    // Show it in Recently played as soon as it actually starts playing.
+    if (!recorded && pos >= 0.5) {
       recorded = true;
       void useHistory.getState().record(t);
+    }
+    // Only count it as a "play" for stats once it has really been listened to.
+    if (!counted && pos >= Math.min(30, Math.max(5, t.duration * 0.5))) {
+      counted = true;
       if (t.localId) {
         const lib = useLibrary.getState();
         const lt = lib.byId.get(t.localId);
@@ -185,7 +194,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
   bindConnect({
     tick: ({ position, duration, playing, deviceName }) => {
       if (current()?.source !== "spotify") return;
-      set({ position, duration, status: playing ? "playing" : "paused", deviceName });
+      set({ position, duration, status: playing ? "playing" : "paused", deviceName, posAt: performance.now() });
       maybeRecord(position);
     },
     ended: () => {
@@ -212,6 +221,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     repeat: "off",
     error: null,
     deviceName: null,
+    posAt: 0,
     restored: false,
 
     playTracks: (tracks, startIdx = 0, opts = {}) => {
@@ -310,7 +320,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
       if (!t) return;
       const d = get().duration || t.duration;
       const target = Math.max(0, Math.min(sec, d - 0.25));
-      set({ position: target });
+      set({ position: target, posAt: performance.now() });
       if (t.source === "local") {
         if (!engine.current.src) void start(get().index, { autoplay: false, startAt: target });
         else engine.seek(target);

@@ -171,10 +171,17 @@ function startPolling() {
 async function poll() {
   if (!currentUri || !handlers) return;
   let s;
+  const sentAt = performance.now();
   try {
     s = await spotify.playback();
   } catch {
     return;
+  }
+  // The position Spotify reports is from roughly halfway through the request;
+  // move it forward by that much so lyrics and the bar aren't running late.
+  if (s?.is_playing && s.progress_ms != null) {
+    const half = Math.min(1500, (performance.now() - sentAt) / 2);
+    s = { ...s, progress_ms: Math.min(s.item?.duration_ms ?? Infinity, s.progress_ms + half) };
   }
   if (s?.item?.uri === currentUri && staleAfterSeek(s.progress_ms ?? 0)) return;
   if (Date.now() < ignoreUntil) {

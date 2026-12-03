@@ -190,6 +190,14 @@ function AudioSection() {
         </div>
         <p className="muted mt-2 text-[12px]">Blends the end of one local song into the next. Repeat-one and Spotify tracks always play without a crossfade.</p>
       </Card>
+      <Card title="Lyrics timing" icon="lyrics">
+        <div className="flex items-center gap-4">
+          <span className="w-28 text-[13.5px] font-semibold">Lyrics offset</span>
+          <input type="range" min={-2} max={2} step={0.1} value={s.lyricsOffset} onChange={(e) => s.set("lyricsOffset", Math.round(Number(e.target.value) * 10) / 10)} className="range max-w-sm flex-1" style={{ "--fill": `${((s.lyricsOffset + 2) / 4) * 100}%` } as React.CSSProperties} aria-label="Lyrics offset seconds" />
+          <span className="lcd w-20 px-2 text-center text-[18px]">{s.lyricsOffset > 0 ? "+" : ""}{s.lyricsOffset.toFixed(1)}s</span>
+        </div>
+        <p className="muted mt-2 text-[12px]">If lyrics feel late, slide right so they appear earlier; slide left if they run ahead. <button className="font-bold text-ocean hover:underline" onClick={() => s.set("lyricsOffset", 0.3)}>Reset</button></p>
+      </Card>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { useLibrary } from "@/stores/library";
-import { useHistory } from "@/stores/history";
+import { sameSong, useHistory } from "@/stores/history";
 import { usePlaylists } from "@/stores/playlists";
 import { useSpotify } from "@/stores/spotify";
 import { useShallow } from "zustand/react/shallow";
@@ -66,13 +66,13 @@ export function Home() {
   const favArtists = useMemo(() => favoriteArtists(tracks, history, 6), [tracks, history]);
   const recentlyAdded = useMemo(() => [...tracks].sort((a, b) => b.addedAt - a.addedAt).slice(0, 8), [tracks]);
   const recent = useMemo(() => {
-    const seen = new Set<string>();
-    return history.filter((h) => {
-      const k = `${h.source}:${h.trackId ?? h.uri}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    }).slice(0, 6);
+    const out: typeof history = [];
+    for (const h of history) {
+      if (out.some((o) => sameSong(o, h))) continue;
+      out.push(h);
+      if (out.length === 6) break;
+    }
+    return out;
   }, [history]);
 
   const connected = sp.status === "connected";

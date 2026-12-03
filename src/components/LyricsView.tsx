@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
 import { usePlayer } from "@/stores/player";
+import { useSettings } from "@/stores/settings";
+import { useLivePosition } from "@/hooks/useLivePosition";
 import { activeLine } from "@/lib/lrc";
 import type { LyricsState } from "@/hooks/useLyrics";
 
 export function LyricsView({ state, large = false }: { state: LyricsState; large?: boolean }) {
-  const position = usePlayer((s) => s.position);
+  const live = useLivePosition();
+  const offset = useSettings((s) => s.lyricsOffset);
   const seek = usePlayer((s) => s.seek);
   const box = useRef<HTMLDivElement>(null);
-  const idx = state.lines ? activeLine(state.lines, position) : -1;
+  const idx = state.lines ? activeLine(state.lines, live + offset) : -1;
 
   useEffect(() => {
     const el = box.current?.querySelector<HTMLElement>(`[data-line="${idx}"]`);

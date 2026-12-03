@@ -12,6 +12,8 @@ export interface Settings {
   /** Drifting aqua background, bubbles and sparkles. */
   ambient: boolean;
   crossfade: number;
+  /** Seconds lyrics run ahead of the music (negative = later). */
+  lyricsOffset: number;
   eqEnabled: boolean;
   eqGains: number[];
   eqPreset: string;
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceMotion: false,
   ambient: true,
   crossfade: 0,
+  lyricsOffset: 0.3,
   eqEnabled: true,
   eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   eqPreset: "Flat",
