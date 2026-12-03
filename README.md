@@ -19,8 +19,6 @@ Your local library and your Spotify, in one glossy Y2K sky-blue player.
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-0078D4?logo=windows&logoColor=white)
 
-<img src="docs/demo.gif" alt="AERØ playing a song with synced lyrics" width="860" />
-
 </div>
 
 ## Features
