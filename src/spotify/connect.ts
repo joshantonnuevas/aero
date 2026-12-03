@@ -32,6 +32,9 @@ let lastDuration = 0;
 let ignoreUntil = 0;
 // After a seek, Spotify keeps reporting the old position for a moment (and a
 // poll may already be in flight). Hold the new position until Spotify catches up.
+let lastPollAt = 0;
+let lastPlaying = false;
+let mismatches = 0;
 let seekTarget: number | null = null;
 let seekUntil = 0;
 
@@ -112,6 +115,9 @@ export async function connectPlay(track: PlayableTrack, startAt = 0): Promise<vo
   if (!track.uri) return;
   deviceId = await resolveDevice();
   currentUri = track.uri;
+  mismatches = 0;
+  lastPollAt = 0;
+  lastPlaying = false;
   seekTarget = startAt > 0 ? startAt * 1000 : null;
   seekUntil = Date.now() + 4000;
   lastProgress = startAt * 1000;
@@ -175,7 +181,11 @@ async function poll() {
     if (s?.item?.uri === currentUri) handlers.tick({ position: (s.progress_ms ?? 0) / 1000, duration: s.item.duration_ms / 1000, playing: s.is_playing, deviceName: s.device?.name ?? null });
     return;
   }
-  const nearEnd = lastDuration > 0 && lastProgress >= lastDuration - 4000;
+  // Where the song should be by now. Windows slows timers right down while
+  // AERØ is minimized, so polls can be far apart; without this, Spotify moving
+  // on after our song ended looked like someone else taking over.
+  const elapsed = lastPlaying && lastPollAt ? Date.now() - lastPollAt : 0;
+  const nearEnd = lastDuration > 0 && lastProgress + elapsed >= lastDuration - 4000;
   if (!s || !s.item) {
     if (nearEnd) {
       connectStop();
@@ -183,16 +193,27 @@ async function poll() {
     }
     return;
   }
-  if (s.item.uri !== currentUri) {
+  const sameTrack = s.item.uri === currentUri || s.item.linked_from?.uri === currentUri;
+  if (!sameTrack) {
+    if (nearEnd) {
+      connectStop();
+      handlers.ended();
+      return;
+    }
+    // Spotify can briefly report the previous item while switching; only
+    // treat it as a takeover when it's still different on the next poll.
+    if (++mismatches < 2) return;
     connectStop();
-    if (nearEnd) handlers.ended();
-    else handlers.takenOver();
+    handlers.takenOver();
     return;
   }
+  mismatches = 0;
   const progress = s.progress_ms ?? 0;
   const finished = !s.is_playing && (progress === 0 || progress >= s.item.duration_ms - 1500) && nearEnd;
   lastProgress = progress;
   lastDuration = s.item.duration_ms;
+  lastPollAt = Date.now();
+  lastPlaying = s.is_playing;
   if (finished) {
     connectStop();
     handlers.ended();

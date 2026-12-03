@@ -9,6 +9,8 @@ export interface SpTrack {
   id: string; name: string; uri: string; duration_ms: number; explicit?: boolean;
   artists: SpArtistRef[]; album?: SpAlbumRef; is_local?: boolean; type?: string;
   track_number?: number;
+  /** Set when Spotify swapped in a regional copy of the track we asked for. */
+  linked_from?: { uri: string; id?: string };
 }
 export interface SpArtist { id: string; name: string; uri: string; images?: SpImage[]; genres?: string[] }
 export interface SpPlaylist {

@@ -193,8 +193,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
     },
     takenOver: () => {
       if (current()?.source === "spotify") {
+        // Something else was started in Spotify itself: step aside quietly.
         set({ status: "paused" });
-        toast("Spotify started playing something else, so AERØ paused its queue.");
       }
     },
   });

@@ -92,9 +92,9 @@ export const useSpotify = create<SpotifyState>((set, get) => {
         const { devices } = await spotify.devices();
         set({ devices });
         return devices;
-      } catch (e) {
-        toast(errorText(e), "error");
-        return [];
+      } catch {
+        // Polled in the background; a hiccup here shouldn't pop up an error.
+        return get().devices;
       }
     },
   };
