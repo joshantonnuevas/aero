@@ -6,8 +6,8 @@ import { isTauri } from "./lib/ipc";
 
 // Browser preview only: expose stores for automated UI checks.
 if (!isTauri) {
-  void Promise.all([import("./stores/player"), import("./engine/AudioEngine"), import("./stores/settings")]).then(([p, e, s]) => {
-    (window as unknown as Record<string, unknown>).__aero = { usePlayer: p.usePlayer, engine: e.engine, useSettings: s.useSettings };
+  void Promise.all([import("./stores/player"), import("./engine/AudioEngine"), import("./stores/settings"), import("./stores/ui"), import("./stores/library")]).then(([p, e, s, u, l]) => {
+    (window as unknown as Record<string, unknown>).__aero = { usePlayer: p.usePlayer, engine: e.engine, useSettings: s.useSettings, useUi: u.useUi, useLibrary: l.useLibrary, toPlayable: p.localToPlayable };
   });
 }
 

@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { usePlayer } from "@/stores/player";
 import { useUi } from "@/stores/ui";
+import { useShallow } from "zustand/react/shallow";
 import { formatTime } from "@/lib/format";
 import { useCurrentLike } from "@/hooks/useCurrentLike";
 import { Cover } from "@/components/Cover";
@@ -89,10 +90,12 @@ export function VolumeControl({ width = 110 }: { width?: number }) {
 export function PlayerBar() {
   const { liked, toggle, track } = useCurrentLike();
   const deviceName = usePlayer((s) => s.deviceName);
-  const ui = useUi();
+  const ui = useUi(
+    useShallow((s) => ({ lyricsOpen: s.lyricsOpen, queueOpen: s.queueOpen, navigate: s.navigate, setMini: s.setMini, toggleLyrics: s.toggleLyrics, toggleQueue: s.toggleQueue })),
+  );
 
   return (
-    <footer className="panel relative z-10 mx-2 mb-2 grid h-[96px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] items-center gap-4 px-4">
+    <footer className="panel relative z-10 mx-2 mb-2 grid h-[108px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] items-center gap-4 px-4">
       <div className="pointer-events-none absolute inset-x-6 top-0 h-px" style={{ background: "linear-gradient(90deg, transparent, #fff, transparent)" }} />
       {/* Now playing */}
       <div className="flex min-w-0 items-center gap-3">
@@ -141,7 +144,7 @@ export function PlayerBar() {
       </div>
 
       {/* Transport */}
-      <div className="flex flex-col items-center gap-1.5">
+      <div className="flex flex-col items-center gap-3">
         <TransportButtons />
         <ProgressRow />
       </div>

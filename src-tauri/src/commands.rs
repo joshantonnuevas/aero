@@ -64,7 +64,7 @@ pub struct AppInfo {
     computer_name: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn app_info(app: AppHandle, state: State<AppState>) -> AppInfo {
     AppInfo {
         version: app.package_info().version.to_string(),
@@ -104,7 +104,7 @@ pub struct Folder {
     track_count: i64,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_list(state: State<AppState>) -> Res<Vec<Track>> {
     db::list_tracks(&*state.conn()?).map_err(e)
 }
@@ -235,7 +235,7 @@ pub async fn library_rescan(app: AppHandle, state: State<'_, AppState>) -> Res<I
     .map_err(e)?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_folders(state: State<AppState>) -> Res<Vec<Folder>> {
     let conn = state.conn()?;
     let mut stmt = conn
@@ -263,7 +263,7 @@ pub fn library_folders(state: State<AppState>) -> Res<Vec<Folder>> {
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_remove_folder(state: State<AppState>, path: String, remove_tracks: bool) -> Res<usize> {
     let conn = state.conn()?;
     conn.execute("DELETE FROM library_folders WHERE path = ?1", [&path]).map_err(e)?;
@@ -286,7 +286,7 @@ pub fn library_remove_folder(state: State<AppState>, path: String, remove_tracks
     Ok(ids.len())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_remove_tracks(state: State<AppState>, ids: Vec<i64>) -> Res<usize> {
     let conn = state.conn()?;
     let mut n = 0;
@@ -296,7 +296,7 @@ pub fn library_remove_tracks(state: State<AppState>, ids: Vec<i64>) -> Res<usize
     Ok(n)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_set_liked(state: State<AppState>, id: i64, liked: bool) -> Res<Track> {
     let conn = state.conn()?;
     conn.execute(
@@ -309,12 +309,12 @@ pub fn library_set_liked(state: State<AppState>, id: i64, liked: bool) -> Res<Tr
 
 // ---------------------------------------------------------------- playlists
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlists_list(state: State<AppState>) -> Res<Vec<Playlist>> {
     db::list_playlists(&*state.conn()?).map_err(e)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlist_create(state: State<AppState>, name: String, description: Option<String>) -> Res<i64> {
     let conn = state.conn()?;
     let name = name.trim();
@@ -328,7 +328,7 @@ pub fn playlist_create(state: State<AppState>, name: String, description: Option
     Ok(conn.last_insert_rowid())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlist_update(state: State<AppState>, id: i64, name: String, description: String) -> Res<()> {
     let name = name.trim();
     if name.is_empty() {
@@ -344,14 +344,14 @@ pub fn playlist_update(state: State<AppState>, id: i64, name: String, descriptio
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlist_delete(state: State<AppState>, id: i64) -> Res<()> {
     state.conn()?.execute("DELETE FROM playlists WHERE id = ?1", [id]).map_err(e)?;
     Ok(())
 }
 
 /// Copies a user-chosen image into AERØ's covers folder; `None` clears custom art.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlist_set_artwork(state: State<AppState>, id: i64, source: Option<String>) -> Res<Option<String>> {
     let stored = match source {
         Some(src) => {
@@ -378,22 +378,22 @@ pub fn playlist_set_artwork(state: State<AppState>, id: i64, source: Option<Stri
     Ok(stored)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlist_entries(state: State<AppState>, id: i64) -> Res<Vec<PlaylistEntry>> {
     db::playlist_entries(&*state.conn()?, id).map_err(e)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlist_add(state: State<AppState>, id: i64, track_ids: Vec<i64>) -> Res<usize> {
     db::add_to_playlist(&*state.conn()?, id, &track_ids).map_err(e)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlist_remove(state: State<AppState>, id: i64, entry_ids: Vec<i64>) -> Res<()> {
     db::remove_entries(&*state.conn()?, id, &entry_ids).map_err(e)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn playlist_reorder(state: State<AppState>, id: i64, entry_ids: Vec<i64>) -> Res<()> {
     let mut conn = state.conn()?;
     let tx = conn.transaction().map_err(e)?;
@@ -403,17 +403,17 @@ pub fn playlist_reorder(state: State<AppState>, id: i64, entry_ids: Vec<i64>) ->
 
 // ---------------------------------------------------------------- history
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn history_record(state: State<AppState>, entry: HistoryEntry) -> Res<()> {
     db::record_play(&*state.conn()?, &entry).map_err(e)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn history_list(state: State<AppState>, limit: Option<i64>) -> Res<Vec<HistoryEntry>> {
     db::list_history(&*state.conn()?, limit.unwrap_or(200)).map_err(e)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn history_clear(state: State<AppState>) -> Res<()> {
     state.conn()?.execute("DELETE FROM history", []).map_err(e)?;
     Ok(())
@@ -421,7 +421,7 @@ pub fn history_clear(state: State<AppState>) -> Res<()> {
 
 // ---------------------------------------------------------------- settings
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn settings_get_all(state: State<AppState>) -> Res<HashMap<String, serde_json::Value>> {
     let conn = state.conn()?;
     let mut stmt = conn.prepare("SELECT key, value FROM settings WHERE key NOT LIKE 'secret.%'").map_err(e)?;
@@ -434,7 +434,7 @@ pub fn settings_get_all(state: State<AppState>) -> Res<HashMap<String, serde_jso
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn settings_set(state: State<AppState>, key: String, value: serde_json::Value) -> Res<()> {
     if key.starts_with("secret.") {
         return Err("Reserved key".into());
@@ -448,7 +448,7 @@ pub struct EqPreset {
     gains: Vec<f64>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn eq_presets_list(state: State<AppState>) -> Res<Vec<EqPreset>> {
     let conn = state.conn()?;
     let mut stmt = conn.prepare("SELECT name, gains FROM eq_presets ORDER BY name COLLATE NOCASE").map_err(e)?;
@@ -461,7 +461,7 @@ pub fn eq_presets_list(state: State<AppState>) -> Res<Vec<EqPreset>> {
         .collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn eq_preset_save(state: State<AppState>, name: String, gains: Vec<f64>) -> Res<()> {
     let name = name.trim();
     if name.is_empty() {
@@ -477,7 +477,7 @@ pub fn eq_preset_save(state: State<AppState>, name: String, gains: Vec<f64>) -> 
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn eq_preset_delete(state: State<AppState>, name: String) -> Res<()> {
     state.conn()?.execute("DELETE FROM eq_presets WHERE name = ?1", [name]).map_err(e)?;
     Ok(())
@@ -485,7 +485,7 @@ pub fn eq_preset_delete(state: State<AppState>, name: String) -> Res<()> {
 
 // ---------------------------------------------------------------- search history
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn search_history_list(state: State<AppState>) -> Res<Vec<String>> {
     let conn = state.conn()?;
     let mut stmt = conn
@@ -495,7 +495,7 @@ pub fn search_history_list(state: State<AppState>) -> Res<Vec<String>> {
     Ok(rows.filter_map(Result::ok).collect())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn search_history_add(state: State<AppState>, query: String) -> Res<()> {
     let q = query.trim();
     if q.len() < 2 {
@@ -516,13 +516,13 @@ pub fn search_history_add(state: State<AppState>, query: String) -> Res<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn search_history_remove(state: State<AppState>, query: String) -> Res<()> {
     state.conn()?.execute("DELETE FROM search_history WHERE query = ?1", [query]).map_err(e)?;
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn search_history_clear(state: State<AppState>) -> Res<()> {
     state.conn()?.execute("DELETE FROM search_history", []).map_err(e)?;
     Ok(())
@@ -546,7 +546,7 @@ pub struct SpotifySession {
     tokens: Option<TokenSet>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn spotify_session(state: State<AppState>) -> Res<SpotifySession> {
     let conn = state.conn()?;
     let client_id = db::get_setting(&conn, CLIENT_KEY).map_err(e)?;
@@ -594,14 +594,14 @@ pub async fn spotify_refresh(state: State<'_, AppState>) -> Res<TokenSet> {
 }
 
 /// Starts (or focuses) the Spotify desktop app so it shows up as a Connect device on this PC.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn spotify_open_desktop(app: AppHandle) -> Res<()> {
     app.opener()
         .open_url("spotify:", None::<&str>)
         .map_err(|_| "Couldn't start Spotify on this PC. Is the Spotify desktop app installed?".to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn spotify_logout(state: State<AppState>) -> Res<()> {
     let conn = state.conn()?;
     db::delete_setting(&conn, TOKENS_KEY).map_err(e)

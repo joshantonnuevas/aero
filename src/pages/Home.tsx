@@ -4,6 +4,7 @@ import { useLibrary } from "@/stores/library";
 import { useHistory } from "@/stores/history";
 import { usePlaylists } from "@/stores/playlists";
 import { useSpotify } from "@/stores/spotify";
+import { useShallow } from "zustand/react/shallow";
 import { useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
 import { usePlayer, localToPlayable } from "@/stores/player";
@@ -50,7 +51,7 @@ export function Home() {
   const loaded = useLibrary((s) => s.loaded);
   const history = useHistory((s) => s.entries);
   const playlists = usePlaylists((s) => s.playlists);
-  const sp = useSpotify();
+  const sp = useSpotify(useShallow((s) => ({ status: s.status, profile: s.profile, playlists: s.playlists })));
   const userName = useSettings((s) => s.userName);
   const navigate = useUi((s) => s.navigate);
   const openMenu = useUi((s) => s.openMenu);
