@@ -1,0 +1,132 @@
+// Spotify Connect playback: AERØ keeps its own queue and asks the user's
+// Spotify app (desktop, phone, speaker…) to play each Spotify track, then
+// mirrors progress by polling. Requires Spotify Premium.
+import type { PlayableTrack } from "@/types";
+import { useSettings } from "@/stores/settings";
+import { useSpotify } from "@/stores/spotify";
+import { SpotifyError, spotify } from "./api";
+
+export interface ConnectTick {
+  position: number;
+  duration: number;
+  playing: boolean;
+  deviceName: string | null;
+}
+
+interface Handlers {
+  tick: (t: ConnectTick) => void;
+  ended: () => void;
+  takenOver: () => void;
+}
+
+let handlers: Handlers | null = null;
+let timer: ReturnType<typeof setInterval> | null = null;
+let currentUri: string | null = null;
+let deviceId: string | null = null;
+let lastProgress = 0;
+let lastDuration = 0;
+let ignoreUntil = 0;
+
+export function bindConnect(h: Handlers) {
+  handlers = h;
+}
+
+async function resolveDevice(): Promise<string | null> {
+  const preferred = useSettings.getState().spotifyDeviceId;
+  const devices = await useSpotify.getState().loadDevices();
+  const usable = devices.filter((d) => d.id && !d.is_restricted);
+  const pick =
+    usable.find((d) => d.id === preferred) ?? usable.find((d) => d.is_active) ?? usable.find((d) => d.type === "Computer") ?? usable[0];
+  if (!pick) {
+    throw new SpotifyError(404, "No Spotify device is online. Open the Spotify app on this PC or your phone, then press play again.", "NO_ACTIVE_DEVICE");
+  }
+  return pick.id;
+}
+
+export async function connectPlay(track: PlayableTrack, startAt = 0): Promise<void> {
+  if (!track.uri) return;
+  deviceId = await resolveDevice();
+  currentUri = track.uri;
+  lastProgress = startAt * 1000;
+  lastDuration = track.duration * 1000;
+  ignoreUntil = Date.now() + 2500;
+  await spotify.play({ uris: [track.uri], position_ms: Math.round(startAt * 1000) }, deviceId);
+  startPolling();
+}
+
+export async function connectResume(): Promise<void> {
+  ignoreUntil = Date.now() + 1500;
+  await spotify.play(undefined, deviceId);
+  startPolling();
+}
+
+export async function connectPause(): Promise<void> {
+  ignoreUntil = Date.now() + 1500;
+  await spotify.pause(deviceId).catch(() => undefined);
+}
+
+export async function connectSeek(sec: number): Promise<void> {
+  lastProgress = sec * 1000;
+  ignoreUntil = Date.now() + 1500;
+  await spotify.seek(sec * 1000, deviceId);
+}
+
+let volTimer: ReturnType<typeof setTimeout> | null = null;
+export function connectVolume(v: number) {
+  if (!currentUri) return;
+  if (volTimer) clearTimeout(volTimer);
+  volTimer = setTimeout(() => void spotify.volume(v * 100, deviceId).catch(() => undefined), 250);
+}
+
+export function connectStop() {
+  if (timer) clearInterval(timer);
+  timer = null;
+  currentUri = null;
+}
+
+export function isConnectActive() {
+  return currentUri !== null;
+}
+
+function startPolling() {
+  if (timer) return;
+  timer = setInterval(() => void poll(), 1000);
+}
+
+async function poll() {
+  if (!currentUri || !handlers) return;
+  let s;
+  try {
+    s = await spotify.playback();
+  } catch {
+    return;
+  }
+  if (Date.now() < ignoreUntil) {
+    if (s?.item?.uri === currentUri) handlers.tick({ position: (s.progress_ms ?? 0) / 1000, duration: s.item.duration_ms / 1000, playing: s.is_playing, deviceName: s.device?.name ?? null });
+    return;
+  }
+  const nearEnd = lastDuration > 0 && lastProgress >= lastDuration - 4000;
+  if (!s || !s.item) {
+    if (nearEnd) {
+      connectStop();
+      handlers.ended();
+    }
+    return;
+  }
+  if (s.item.uri !== currentUri) {
+    connectStop();
+    if (nearEnd) handlers.ended();
+    else handlers.takenOver();
+    return;
+  }
+  const progress = s.progress_ms ?? 0;
+  const finished = !s.is_playing && (progress === 0 || progress >= s.item.duration_ms - 1500) && nearEnd;
+  lastProgress = progress;
+  lastDuration = s.item.duration_ms;
+  if (finished) {
+    connectStop();
+    handlers.ended();
+    return;
+  }
+  handlers.tick({ position: progress / 1000, duration: s.item.duration_ms / 1000, playing: s.is_playing, deviceName: s.device?.name ?? null });
+}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E6F7FC"/><stop offset=".5" stop-color="#82CDEB"/><stop offset="1" stop-color="#42A5D1"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="40%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#BDEBFA"/><stop offset=".75" stop-color="#42A5D1"/><stop offset="1" stop-color="#263D50"/>
+    </radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="48" y="48" width="928" height="928" rx="210" fill="url(#bg)" stroke="#D0E8F2" stroke-width="16"/>
+  <path d="M96 300 Q512 120 928 300 L928 258 Q928 96 766 96 L258 96 Q96 96 96 258Z" fill="url(#shine)" opacity=".7"/>
+  <circle cx="512" cy="540" r="300" fill="url(#orb)" stroke="#E6F7FC" stroke-width="14"/>
+  <ellipse cx="512" cy="380" rx="210" ry="110" fill="url(#shine)" opacity=".85"/>
+  <circle cx="512" cy="552" r="120" fill="none" stroke="#fff" stroke-width="56"/>
+  <path d="M392 712 L632 392" stroke="#fff" stroke-width="56" stroke-linecap="round"/>
+  <g fill="#263D50" opacity=".85">
+    <rect x="300" y="880" width="36" height="40" rx="8"/><rect x="356" y="856" width="36" height="64" rx="8"/>
+    <rect x="412" y="868" width="36" height="52" rx="8"/><rect x="468" y="840" width="36" height="80" rx="8"/>
+    <rect x="524" y="862" width="36" height="58" rx="8"/><rect x="580" y="848" width="36" height="72" rx="8"/>
+    <rect x="636" y="872" width="36" height="48" rx="8"/><rect x="692" y="884" width="36" height="36" rx="8"/>
+  </g>
+</svg>
