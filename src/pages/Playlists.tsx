@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { usePlaylists } from "@/stores/playlists";
 import { useSpotify } from "@/stores/spotify";
+import { useShallow } from "zustand/react/shallow";
 import { useUi } from "@/stores/ui";
 import { usePlayer } from "@/stores/player";
 import { api } from "@/lib/ipc";
@@ -17,7 +18,7 @@ import type { MenuItem } from "@/stores/ui";
 
 export function Playlists() {
   const playlists = usePlaylists((s) => s.playlists);
-  const sp = useSpotify();
+  const sp = useSpotify(useShallow((s) => ({ status: s.status, playlists: s.playlists })));
   const navigate = useUi((s) => s.navigate);
   const openModal = useUi((s) => s.openModal);
   const openMenu = useUi((s) => s.openMenu);

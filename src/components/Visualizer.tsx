@@ -55,10 +55,16 @@ export function Visualizer({ className = "", bars = 48, style, peaks = true, seg
     let sky = css("--sky");
     let navy = css("--navy");
     let frame = 0;
+    let idleDrawn = false;
+    let last = 0;
 
     const draw = (t: number) => {
+      raf = requestAnimationFrame(draw);
+      // ~30 fps is plenty for this look and halves the work on the UI thread.
+      if (t - last < 30) return;
+      last = t;
       frame++;
-      if (frame % 60 === 0) {
+      if (frame % 90 === 0) {
         ocean = css("--ocean");
         sky = css("--sky");
         navy = css("--navy");
@@ -66,6 +72,12 @@ export function Visualizer({ className = "", bars = 48, style, peaks = true, seg
       const p = usePlayer.getState();
       const cur = p.queue[p.index];
       const playing = p.status === "playing";
+      // Once paused and the bars have settled, draw one still frame and rest.
+      let settled = !playing;
+      for (let i = 0; settled && i < bars; i++) settled = levels[i] < 0.004 && caps[i] < 0.004;
+      if (settled && idleDrawn) return;
+      idleDrawn = settled;
+      if (w < 2 || h < 2) return;
       const live = cur?.source === "local" && engine.frequencyData(freq);
       ctx.clearRect(0, 0, w, h);
 
@@ -138,10 +150,9 @@ export function Visualizer({ className = "", bars = 48, style, peaks = true, seg
           }
         }
       }
-      raf = requestAnimationFrame(draw);
     };
     if (reduce) {
-      draw(0);
+      draw(1000);
       cancelAnimationFrame(raf);
     } else raf = requestAnimationFrame(draw);
     return () => {

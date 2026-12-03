@@ -28,6 +28,7 @@ import { AlbumPage, ArtistPage, MixPage } from "@/pages/Collections";
 import { SpotifyAlbumPage, SpotifyArtistPage, SpotifyPlaylistPage } from "@/pages/SpotifyPages";
 import { Settings } from "@/pages/Settings";
 import { NowPlaying } from "@/pages/NowPlaying";
+import { PageBoundary, PageLoading } from "@/components/PageBoundary";
 import {
   useDropImport, useEqSync, useGlobalShortcuts, useKeyboard, useMediaSession, useMiniWindow, useTheme, useTrackNotifications,
 } from "@/hooks/useAppEffects";
@@ -56,12 +57,18 @@ function Page({ route }: { route: Route }) {
 function useBoot() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    // Each step is allowed to fail or run slow without keeping the window on the splash.
+    const soft = (p: Promise<unknown>, ms = 4000) =>
+      Promise.race([p.catch((e) => console.error("[AERØ] boot step failed", e)), new Promise((r) => setTimeout(r, ms))]);
     void (async () => {
-      await useSettings.getState().load();
-      await Promise.all([useLibrary.getState().load(), useLibrary.getState().loadFolders(), usePlaylists.getState().load(), useHistory.getState().load()]);
-      await usePlayer.getState().restore();
-      setReady(true);
-      void useSpotify.getState().init();
+      try {
+        await soft(useSettings.getState().load());
+        await soft(Promise.all([useLibrary.getState().load(), useLibrary.getState().loadFolders(), usePlaylists.getState().load(), useHistory.getState().load()]), 8000);
+        await soft(usePlayer.getState().restore());
+      } finally {
+        setReady(true);
+        void useSpotify.getState().init();
+      }
     })();
   }, []);
   return ready;
@@ -80,6 +87,7 @@ function Splash() {
 export default function App() {
   const ready = useBoot();
   const route = useUi((s) => s.route);
+  const routeKey = JSON.stringify(route);
   const mini = useUi((s) => s.mini);
   const reduce = useSettings((s) => s.reduceMotion);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -96,7 +104,7 @@ export default function App() {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
-  }, [route]);
+  }, [routeKey]);
 
   // Block the browser's own context menu except in text fields.
   useEffect(() => {
@@ -128,18 +136,19 @@ export default function App() {
                 className="scroll-area relative min-h-0 flex-1 px-6 pb-10 pt-4"
               >
                 <ScrollContext.Provider value={scrollEl}>
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={JSON.stringify(route)}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.16 }}
-                      className={route.name === "now-playing" ? "h-full" : ""}
-                    >
-                      {ready && <Page route={route} />}
-                    </motion.div>
-                  </AnimatePresence>
+                  {/* The new page mounts immediately and fades in. There's no exit
+                      animation to wait on, so a page can never be left blank. */}
+                  <motion.div
+                    key={routeKey}
+                    initial={{ opacity: 0.4, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.14, ease: "easeOut" }}
+                    className={route.name === "now-playing" ? "h-full" : ""}
+                  >
+                    <PageBoundary key={routeKey}>
+                      {ready ? <Page route={route} /> : <PageLoading />}
+                    </PageBoundary>
+                  </motion.div>
                 </ScrollContext.Provider>
               </div>
             </main>
