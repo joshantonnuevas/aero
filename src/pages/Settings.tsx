@@ -239,6 +239,10 @@ function SpotifySection() {
             <button className="gloss px-3 py-1 text-[12px]" onClick={() => void sp.loadDevices()}><Icon name="refresh" size={13} /> Refresh</button>
           </div>
           <div className="mb-3 grid gap-2">
+            <button className="row" data-current={!s.spotifyDeviceId} style={{ gridTemplateColumns: "24px 1fr auto", height: 44 }} onClick={() => s.set("spotifyDeviceId", null)}>
+              <Icon name="mini" size={18} />
+              <span className="text-left font-semibold">This PC <span className="muted font-normal">· Automatic (Spotify on this computer)</span></span>
+            </button>
             {sp.devices.map((d) => (
               <button key={d.id ?? d.name} disabled={!d.id || d.is_restricted} className="row" data-current={s.spotifyDeviceId === d.id} style={{ gridTemplateColumns: "24px 1fr auto", height: 44 }} onClick={() => s.set("spotifyDeviceId", d.id)}>
                 <Icon name={d.type === "Computer" ? "mini" : "speaker"} size={18} />
@@ -246,7 +250,7 @@ function SpotifySection() {
                 {d.is_active && <span className="chip" data-active="true">Active</span>}
               </button>
             ))}
-            {!sp.devices.length && <p className="muted text-[12.5px]">No devices online. Open Spotify on this PC or your phone, then press Refresh.</p>}
+            {!sp.devices.length && <p className="muted text-[12.5px]">No devices online. Open the Spotify app on this PC, then press Refresh. AERØ also starts it for you when you press play.</p>}
           </div>
         </>
       ) : (

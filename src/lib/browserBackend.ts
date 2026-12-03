@@ -76,7 +76,8 @@ function playlistView(): Playlist[] {
 
 export async function handle(cmd: string, a: Record<string, unknown> = {}): Promise<unknown> {
   switch (cmd) {
-    case "app_info": return { version: "1.0.0", dataDir: "(browser preview)", tauriVersion: "2", redirectUri: "http://127.0.0.1:43821/callback", supportedFormats: ["mp3", "wav", "flac", "aac", "m4a", "ogg", "opus", "webm"] };
+    case "app_info": return { version: "1.0.0", dataDir: "(browser preview)", tauriVersion: "2", redirectUri: "http://127.0.0.1:43821/callback", supportedFormats: ["mp3", "wav", "flac", "aac", "m4a", "ogg", "opus", "webm"], computerName: "" };
+    case "spotify_open_desktop": return null;
     case "library_list": return tracks.slice();
     case "library_folders": return [{ path: "C:\\Users\\you\\Music", addedAt: now, trackCount: tracks.length }];
     case "library_set_liked": {

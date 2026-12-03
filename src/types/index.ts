@@ -96,6 +96,7 @@ export interface AppInfo {
   tauriVersion: string;
   redirectUri: string;
   supportedFormats: string[];
+  computerName: string;
 }
 
 /** A queue item. Local files play in AERØ; Spotify items play through Spotify Connect. */

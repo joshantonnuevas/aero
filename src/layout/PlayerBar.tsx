@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Marquee } from "@/components/Marquee";
 import { Slider } from "@/components/Slider";
 import { Visualizer } from "@/components/Visualizer";
+import { DevicePicker } from "@/components/DevicePicker";
 
 export function TransportButtons({ size = "lg" }: { size?: "lg" | "sm" }) {
   const status = usePlayer((s) => s.status);
@@ -156,6 +157,7 @@ export function PlayerBar() {
         <button className="icon-btn relative" data-active={ui.queueOpen} onClick={ui.toggleQueue} aria-label="Queue" title="Queue (Q)">
           <Icon name="queue" size={18} />
         </button>
+        <DevicePicker />
         <button className="icon-btn" onClick={() => ui.setMini(true)} aria-label="Mini player" title="Mini player (Ctrl+M)">
           <Icon name="mini" size={18} />
         </button>

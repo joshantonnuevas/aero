@@ -1,9 +1,13 @@
 // Spotify Connect playback: AERØ keeps its own queue and asks the user's
-// Spotify app (desktop, phone, speaker…) to play each Spotify track, then
+// Spotify app to play each Spotify track (this PC by default, or any device
+// picked in the player bar), then
 // mirrors progress by polling. Requires Spotify Premium.
 import type { PlayableTrack } from "@/types";
 import { useSettings } from "@/stores/settings";
 import { useSpotify } from "@/stores/spotify";
+import { useUi } from "@/stores/ui";
+import { api, isTauri } from "@/lib/ipc";
+import type { SpDevice } from "./types";
 import { SpotifyError, spotify } from "./api";
 
 export interface ConnectTick {
@@ -31,16 +35,64 @@ export function bindConnect(h: Handlers) {
   handlers = h;
 }
 
-async function resolveDevice(): Promise<string | null> {
-  const preferred = useSettings.getState().spotifyDeviceId;
-  const devices = await useSpotify.getState().loadDevices();
+/** True for the Spotify desktop app (or another Connect target) on this PC. */
+export function isThisPc(d: SpDevice, computerName: string): boolean {
+  if (d.type !== "Computer") return false;
+  return !computerName || d.name.trim().toLowerCase() === computerName.trim().toLowerCase();
+}
+
+let computerName: string | null = null;
+async function thisComputerName(): Promise<string> {
+  if (computerName === null) computerName = await api.appInfo().then((i) => i.computerName ?? "").catch(() => "");
+  return computerName;
+}
+
+/**
+ * Picks where Spotify tracks play. A device the user chose in the device menu
+ * wins; otherwise AERØ plays on this PC. If Spotify isn't running here, AERØ
+ * starts the desktop app and waits for it to come online.
+ */
+export function pickDevice(devices: SpDevice[], preferred: string | null, computerName: string): SpDevice | null {
   const usable = devices.filter((d) => d.id && !d.is_restricted);
-  const pick =
-    usable.find((d) => d.id === preferred) ?? usable.find((d) => d.is_active) ?? usable.find((d) => d.type === "Computer") ?? usable[0];
-  if (!pick) {
-    throw new SpotifyError(404, "No Spotify device is online. Open the Spotify app on this PC or your phone, then press play again.", "NO_ACTIVE_DEVICE");
+  const chosen = preferred ? usable.find((d) => d.id === preferred) : undefined;
+  if (chosen) return chosen;
+  const computers = usable.filter((d) => d.type === "Computer");
+  return (
+    computers.find((d) => isThisPc(d, computerName) && d.is_active) ??
+    computers.find((d) => isThisPc(d, computerName)) ??
+    computers.find((d) => d.is_active) ??
+    computers[0] ??
+    null
+  );
+}
+
+async function resolveDevice(): Promise<string> {
+  const preferred = useSettings.getState().spotifyDeviceId;
+  const name = await thisComputerName();
+  let pick = pickDevice(await useSpotify.getState().loadDevices(), preferred, name);
+  if (!pick && isTauri) {
+    useUi.getState().toast("Opening Spotify on this PC…", "info");
+    await api.spotifyOpenDesktop().catch(() => undefined);
+    for (let i = 0; i < 12 && !pick; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      pick = pickDevice(await useSpotify.getState().loadDevices(), preferred, name);
+    }
   }
-  return pick.id;
+  if (!pick) {
+    throw new SpotifyError(
+      404,
+      "Spotify isn't open on this PC. Open the Spotify app on your computer (and sign in), then press play again. To play on another device, choose it from the devices button.",
+      "NO_ACTIVE_DEVICE",
+    );
+  }
+  return pick.id!;
+}
+
+/** Moves Spotify playback to another device (from the player bar's device menu). */
+export async function connectTransfer(id: string, play: boolean): Promise<void> {
+  deviceId = id;
+  ignoreUntil = Date.now() + 2500;
+  await spotify.transfer(id, play);
 }
 
 export async function connectPlay(track: PlayableTrack, startAt = 0): Promise<void> {

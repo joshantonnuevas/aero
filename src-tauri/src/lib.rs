@@ -76,6 +76,7 @@ pub fn run() {
             commands::spotify_login,
             commands::spotify_refresh,
             commands::spotify_logout,
+            commands::spotify_open_desktop,
             commands::lyrics_fetch,
         ])
         .run(tauri::generate_context!())
