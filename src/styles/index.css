@@ -327,12 +327,17 @@ textarea {
     color: rgb(var(--navy) / 0.8);
     transition: background 0.15s, color 0.15s;
   }
-  .nav-item:hover {
+  .nav-item:hover:not([data-active="true"]) {
     background: rgb(var(--surface) / 0.6);
     color: rgb(var(--navy));
   }
   .nav-item[data-active="true"] {
     color: rgb(var(--navy));
+  }
+  /* Keep the focus ring inside the item so it can't touch its neighbours. */
+  .nav-item:focus-visible {
+    outline-offset: -2px;
+    border-radius: 0.75rem;
   }
 
   .card-tile {

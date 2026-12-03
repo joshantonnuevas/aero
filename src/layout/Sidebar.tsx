@@ -38,7 +38,7 @@ export function Sidebar() {
         </div>
       </button>
 
-      <nav className="px-2" aria-label="Main">
+      <nav className="flex flex-col gap-1 px-2" aria-label="Main">
         {NAV.map((n) => {
           const active = n.match.includes(route.name);
           return (
@@ -68,7 +68,7 @@ export function Sidebar() {
           <Icon name="plus" size={14} />
         </button>
       </div>
-      <div className="scroll-area min-h-0 flex-1 px-2 pb-2">
+      <div className="scroll-area flex min-h-0 flex-1 flex-col gap-1 px-2 pb-2">
         {playlists.map((p) => {
           const active = route.name === "playlist" && route.id === p.id;
           return (
