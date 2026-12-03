@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useLibrary } from "@/stores/library";
 import { useSpotify } from "@/stores/spotify";
 import { usePlaylists } from "@/stores/playlists";
 import { useUi } from "@/stores/ui";
 import { usePlayer } from "@/stores/player";
 import { api, errorText } from "@/lib/ipc";
-import { groupAlbums, groupArtists, searchTracks, suggestions } from "@/lib/libraryViews";
+import { groupAlbums, groupArtists, searchTracks } from "@/lib/libraryViews";
+import { forgetPick, KIND_LABEL, loadHistory, rememberPick, type HistoryItem } from "@/lib/searchHistory";
+import { Cover } from "@/components/Cover";
 import { localTrackMenu, playLocal, spotifyTrackMenu } from "@/lib/trackActions";
 import { spotify, pickImage, toPlayable } from "@/spotify/api";
 import type { SpAlbumRef, SpArtist, SpPlaylist } from "@/spotify/types";
@@ -45,8 +47,7 @@ export function Search() {
   const [q, setQ] = useState(initial);
   const [debounced, setDebounced] = useState(initial);
   const [filter, setFilter] = useState<Filter>("all");
-  const [history, setHistory] = useState<string[]>([]);
-  const [focused, setFocused] = useState(false);
+  const [recent, setRecent] = useState<HistoryItem[]>([]);
   const [sp, setSp] = useState<SpResults | null>(null);
   const [spError, setSpError] = useState<string | null>(null);
   const [spLoading, setSpLoading] = useState(false);
@@ -54,21 +55,13 @@ export function Search() {
 
   useEffect(() => {
     input.current?.focus();
-    void api.searchHistory().then(setHistory).catch(() => undefined);
+    void loadHistory().then(setRecent);
   }, []);
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 280);
     return () => clearTimeout(t);
   }, [q]);
 
-  // Remember searches that the user lingered on.
-  useEffect(() => {
-    if (debounced.length < 2) return;
-    const t = setTimeout(() => {
-      void api.searchHistoryAdd(debounced).then(() => api.searchHistory().then(setHistory)).catch(() => undefined);
-    }, 1500);
-    return () => clearTimeout(t);
-  }, [debounced]);
 
   useEffect(() => {
     if (!connected || debounced.length < 2 || filter === "local") {
@@ -108,7 +101,14 @@ export function Search() {
     };
   }, [debounced, tracks, localPlaylists, filter]);
 
-  const sugg = useMemo(() => suggestions(tracks, history, q), [tracks, history, q]);
+  const go = (item: HistoryItem) => {
+    pick(item);
+    if (item.route) navigate(item.route);
+  };
+  const localAlbum = (a: { key: string; title: string; artist: string; artwork: string | null }): HistoryItem => ({
+    key: `local-album:${a.key}`, kind: "album", source: "local", title: a.title, subtitle: a.artist, artwork: a.artwork, route: { name: "album", artist: a.artist, album: a.title },
+  });
+  const pick = (item: HistoryItem) => void rememberPick(item).then(() => loadHistory().then(setRecent));
   const show = (f: Filter) => filter === "all" || filter === f || ((filter === "local" || filter === "spotify") && f !== "local" && f !== "spotify");
 
   const localRows: TrackRow[] = (local?.songs ?? []).map((t) => ({ track: localToPlayable(t), local: t }));
@@ -126,20 +126,8 @@ export function Search() {
             className="field h-12 pl-12 pr-12 text-[15px]"
             placeholder={connected ? "Search your library and Spotify…" : "Search your library…"}
             value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setFocused(true);
-            }}
-            // The page focuses the field so you can type straight away, but the
-            // recent-searches list only opens when you click into it or type.
-            onMouseDown={() => setFocused(true)}
-            onBlur={() => setTimeout(() => setFocused(false), 150)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                if (focused) setFocused(false);
-                else setQ("");
-              }
-            }}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && setQ("")}
             aria-label="Search"
           />
           {q && (
@@ -148,35 +136,6 @@ export function Search() {
             </button>
           )}
         </div>
-        <AnimatePresence>
-          {focused && sugg.length > 0 && (
-            <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 top-[56px] z-40 rounded-2xl py-2"
-              style={{
-                background: "rgb(var(--surface))",
-                border: "1px solid rgb(var(--sky))",
-                boxShadow: "0 14px 30px -12px rgb(var(--navy) / .45), inset 0 1px 0 rgb(255 255 255 / .6)",
-              }}
-            >
-              {!q && <div className="px-4 pb-1 text-[10.5px] font-bold uppercase tracking-[0.18em] opacity-60">Recent searches</div>}
-              {sugg.map((s) => (
-                <div key={s} className="group flex items-center gap-3 px-4 py-1.5 hover:bg-sky/30">
-                  <Icon name={history.includes(s) ? "clock" : "search"} size={14} className="opacity-60" />
-                  <button className="flex-1 truncate text-left text-[13px]" onMouseDown={() => { setQ(s); setDebounced(s); }}>{s}</button>
-                  {history.includes(s) && (
-                    <button className="icon-btn h-6 w-6 opacity-0 group-hover:opacity-100" aria-label={`Remove ${s} from history`} onMouseDown={async (e) => { e.preventDefault(); await api.searchHistoryRemove(s); setHistory(await api.searchHistory()); }}>
-                      <Icon name="close" size={11} />
-                    </button>
-                  )}
-                </div>
-              ))}
-              {!q && history.length > 0 && (
-                <button className="mx-4 mb-0.5 mt-2 text-[12px] font-bold text-ocean hover:underline" onMouseDown={async (e) => { e.preventDefault(); await api.searchHistoryClear(); setHistory([]); }}>
-                  Clear search history
-                </button>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
 
       <div className="mb-6 flex flex-wrap gap-2" role="tablist">
@@ -184,6 +143,14 @@ export function Search() {
           <button key={f.id} className="chip" role="tab" aria-selected={filter === f.id} data-active={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
         ))}
       </div>
+
+      {!debounced && recent.length > 0 && (
+        <RecentPicks
+          items={recent}
+          onRemove={(it) => void forgetPick(it).then(() => loadHistory().then(setRecent))}
+          onClear={() => void api.searchHistoryClear().then(() => setRecent([]))}
+        />
+      )}
 
       {!debounced && (
         <BrowseGrid onPick={(s) => { setQ(s); setDebounced(s); }} />
@@ -195,7 +162,11 @@ export function Search() {
         <section className="mb-8">
           <h2 className="section-title mb-2 px-1">Songs in your library</h2>
           <div className="panel p-2">
-            <TrackList rows={localRows.slice(0, filter === "songs" || filter === "local" ? 500 : 8)} onPlay={(i) => playLocal(local.songs, i)} menu={(rows) => localTrackMenu(rows.map((r) => r.local!))} />
+            <TrackList rows={localRows.slice(0, filter === "songs" || filter === "local" ? 500 : 8)} onPlay={(i) => {
+              const t = local.songs[i];
+              pick({ key: `local-song:${t.id}`, kind: "song", source: "local", title: t.title, subtitle: t.artist, artwork: t.artwork, localId: t.id });
+              playLocal(local.songs, i);
+            }} menu={(rows) => localTrackMenu(rows.map((r) => r.local!))} />
           </div>
         </section>
       )}
@@ -205,7 +176,11 @@ export function Search() {
           <h2 className="section-title mb-2 flex items-center gap-2 px-1"><Icon name="spotify" size={18} className="text-emerald-600" /> Songs on Spotify</h2>
           <div className="panel p-2">
             {spLoading && !spRows.length ? <div className="skeleton m-2 h-40 rounded-xl" /> : spError ? <p className="muted p-4">{spError}</p> : (
-              <TrackList rows={spRows} onPlay={(i) => playTracks(sp!.tracks, i)} menu={(rows) => spotifyTrackMenu(rows[0].track)} />
+              <TrackList rows={spRows} onPlay={(i) => {
+                const t = sp!.tracks[i];
+                pick({ key: `sp-song:${t.key}`, kind: "song", source: "spotify", title: t.title, subtitle: t.artist, artwork: t.artwork, track: t });
+                playTracks(sp!.tracks, i);
+              }} menu={(rows) => spotifyTrackMenu(rows[0].track)} />
             )}
           </div>
           <p className="muted mt-1 px-1 text-[11px]">Spotify returns up to 10 results per type for apps in development mode.</p>
@@ -214,22 +189,22 @@ export function Search() {
 
       {debounced && show("artists") && ((local?.artists.length ?? 0) > 0 || (sp?.artists.length ?? 0) > 0) && (
         <Shelf title="Artists" min={150}>
-          {local?.artists.map((a) => <MediaCard key={a.name} round title={a.name} subtitle={`${a.trackCount} local songs`} artwork={a.artwork} onOpen={() => navigate({ name: "artist", artist: a.name })} />)}
-          {showSp && sp?.artists.map((a) => <MediaCard key={a.id} round title={a.name} subtitle="Spotify artist" artwork={pickImage(a.images)} onOpen={() => navigate({ name: "spotify-artist", id: a.id })} />)}
+          {local?.artists.map((a) => <MediaCard key={a.name} round title={a.name} subtitle={`${a.trackCount} local songs`} artwork={a.artwork} onOpen={() => go({ key: `local-artist:${a.name}`, kind: "artist", source: "local", title: a.name, subtitle: "Artist", artwork: a.artwork, route: { name: "artist", artist: a.name } })} />)}
+          {showSp && sp?.artists.map((a) => <MediaCard key={a.id} round title={a.name} subtitle="Spotify artist" artwork={pickImage(a.images)} onOpen={() => go({ key: `sp-artist:${a.id}`, kind: "artist", source: "spotify", title: a.name, subtitle: "Artist", artwork: pickImage(a.images), route: { name: "spotify-artist", id: a.id } })} />)}
         </Shelf>
       )}
 
       {debounced && show("albums") && ((local?.albums.length ?? 0) > 0 || (sp?.albums.length ?? 0) > 0) && (
         <Shelf title="Albums">
-          {local?.albums.map((a) => <MediaCard key={a.key} title={a.title} subtitle={a.artist} artwork={a.artwork} onOpen={() => navigate({ name: "album", artist: a.artist, album: a.title })} onPlay={() => playLocal(a.tracks, 0)} />)}
-          {showSp && sp?.albums.map((a) => <MediaCard key={a.id} title={a.name} subtitle={`${a.artists.map((x) => x.name).join(", ")} · Spotify`} artwork={pickImage(a.images)} onOpen={() => navigate({ name: "spotify-album", id: a.id })} />)}
+          {local?.albums.map((a) => <MediaCard key={a.key} title={a.title} subtitle={a.artist} artwork={a.artwork} onOpen={() => go(localAlbum(a))} onPlay={() => { pick(localAlbum(a)); playLocal(a.tracks, 0); }} />)}
+          {showSp && sp?.albums.map((a) => <MediaCard key={a.id} title={a.name} subtitle={`${a.artists.map((x) => x.name).join(", ")} · Spotify`} artwork={pickImage(a.images)} onOpen={() => go({ key: `sp-album:${a.id}`, kind: "album", source: "spotify", title: a.name, subtitle: a.artists.map((x) => x.name).join(", "), artwork: pickImage(a.images), route: { name: "spotify-album", id: a.id } })} />)}
         </Shelf>
       )}
 
       {debounced && show("playlists") && ((local?.playlists.length ?? 0) > 0 || (sp?.playlists.length ?? 0) > 0) && (
         <Shelf title="Playlists">
-          {local?.playlists.map((p) => <MediaCard key={p.id} title={p.name} subtitle={`${p.trackCount} songs`} artwork={p.artwork} mosaic={p.mosaic} onOpen={() => navigate({ name: "playlist", id: p.id })} />)}
-          {showSp && sp?.playlists.map((p) => <MediaCard key={p.id} title={p.name} subtitle={`By ${p.owner.display_name ?? "Spotify"}`} artwork={pickImage(p.images)} onOpen={() => navigate({ name: "spotify-playlist", id: p.id })} />)}
+          {local?.playlists.map((p) => <MediaCard key={p.id} title={p.name} subtitle={`${p.trackCount} songs`} artwork={p.artwork} mosaic={p.mosaic} onOpen={() => go({ key: `local-playlist:${p.id}`, kind: "playlist", source: "local", title: p.name, subtitle: `${p.trackCount} songs`, artwork: p.artwork ?? p.mosaic?.[0] ?? null, route: { name: "playlist", id: p.id } })} />)}
+          {showSp && sp?.playlists.map((p) => <MediaCard key={p.id} title={p.name} subtitle={`By ${p.owner.display_name ?? "Spotify"}`} artwork={pickImage(p.images)} onOpen={() => go({ key: `sp-playlist:${p.id}`, kind: "playlist", source: "spotify", title: p.name, subtitle: `By ${p.owner.display_name ?? "Spotify"}`, artwork: pickImage(p.images), route: { name: "spotify-playlist", id: p.id } })} />)}
         </Shelf>
       )}
 
@@ -275,6 +250,49 @@ function BrowseGrid({ onPick }: { onPick: (s: string) => void }) {
             <span className="font-brand relative text-[17px] font-bold drop-shadow">{t.label}</span>
             <Icon name="disc" size={64} className="absolute -bottom-3 -right-3 rotate-12 opacity-40" />
           </motion.button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Recently picked songs, albums, artists and playlists. */
+function RecentPicks({ items, onRemove, onClear }: { items: HistoryItem[]; onRemove: (it: HistoryItem) => void; onClear: () => void }) {
+  const navigate = useUi((s) => s.navigate);
+  const byId = useLibrary((s) => s.byId);
+  const open = (it: HistoryItem) => {
+    if (it.route) return navigate(it.route);
+    if (it.kind === "song") {
+      if (it.source === "local" && it.localId != null) {
+        const t = byId.get(it.localId);
+        if (t) playLocal([t], 0);
+      } else if (it.track) usePlayer.getState().playTracks([it.track], 0);
+    }
+  };
+  return (
+    <section className="mb-8">
+      <div className="mb-3 flex items-center justify-between px-1">
+        <h2 className="section-title">Recent searches</h2>
+        <button className="text-[12px] font-bold text-ocean hover:underline" onClick={onClear}>Clear search history</button>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {items.slice(0, 12).map((it) => (
+          <div key={it.key} className="card-tile group flex items-center gap-3 !p-2" style={{ borderColor: "rgb(var(--silver))" }}>
+            <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => open(it)}>
+              <Cover src={it.artwork} seed={it.title} size={48} rounded={it.kind === "artist" ? "rounded-full" : "rounded-lg"} icon={it.kind === "artist" ? "user" : it.kind === "playlist" ? "playlist" : "disc"} />
+              <span className="min-w-0">
+                <span className="block truncate text-[13.5px] font-bold">{it.title}</span>
+                <span className="muted flex items-center gap-1 truncate text-[12px]">
+                  {it.source === "spotify" && <Icon name="spotify" size={12} className="shrink-0 text-emerald-600" />}
+                  {KIND_LABEL[it.kind]}
+                  {it.kind !== "artist" && it.subtitle ? ` · ${it.subtitle}` : ""}
+                </span>
+              </span>
+            </button>
+            <button className="icon-btn h-7 w-7 shrink-0 opacity-60 hover:opacity-100" onClick={() => onRemove(it)} aria-label={`Remove ${it.title} from recent searches`} title="Remove">
+              <Icon name="close" size={12} />
+            </button>
+          </div>
         ))}
       </div>
     </section>

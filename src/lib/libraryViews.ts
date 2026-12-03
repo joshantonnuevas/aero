@@ -88,22 +88,6 @@ export function searchTracks(tracks: Track[], query: string, limit = 200): Track
   return scored.sort((a, b) => b.score - a.score).slice(0, limit).map((s) => s.t);
 }
 
-export function suggestions(tracks: Track[], history: string[], query: string, max = 7): string[] {
-  const q = norm(query.trim());
-  const out = new Set<string>();
-  if (!q) return history.slice(0, max);
-  for (const h of history) if (norm(h).includes(q)) out.add(h);
-  for (const t of tracks) {
-    if (out.size >= max) break;
-    if (norm(t.artist).startsWith(q)) out.add(t.artist);
-    if (out.size >= max) break;
-    if (norm(t.title).startsWith(q)) out.add(t.title);
-    if (out.size >= max) break;
-    if (norm(t.album).startsWith(q)) out.add(t.album);
-  }
-  return [...out].slice(0, max);
-}
-
 // ---------------------------------------------------------------- smart mixes
 
 export interface Mix {
