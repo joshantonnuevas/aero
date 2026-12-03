@@ -48,7 +48,8 @@ export function TransportButtons({ size = "lg" }: { size?: "lg" | "sm" }) {
       </button>
       {size === "lg" && (
         <button className="icon-btn relative" data-active={repeat !== "off"} onClick={p.cycleRepeat} aria-label={`Repeat: ${repeat}`} title={`Repeat: ${repeat} (R)`}>
-          <Icon name={repeat === "one" ? "repeatOne" : "repeat"} size={18} />
+          <Icon name="repeat" size={18} />
+          {repeat === "one" && <span className="repeat-badge">1</span>}
         </button>
       )}
     </div>

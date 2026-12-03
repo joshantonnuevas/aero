@@ -20,7 +20,7 @@ export function MiniPlayer() {
         <div data-tauri-drag-region className="flex h-7 items-center gap-2 px-2" style={{ background: "linear-gradient(180deg,#fff,rgb(var(--baby)) 50%,rgb(var(--sky) / .7))", borderBottom: "1px solid rgb(var(--sky))" }}>
           <LogoOrb size={16} />
           <span data-tauri-drag-region className="font-brand flex-1 text-[10px] font-bold tracking-[0.3em]">AERØ MINI</span>
-          <button className={`icon-btn h-6 w-6 relative ${onTop ? "text-ocean" : ""}`} data-active={onTop} onClick={() => setSetting("miniAlwaysOnTop", !onTop)} aria-label="Always on top" title="Always on top">
+          <button className={`icon-btn no-led h-6 w-6 relative ${onTop ? "text-ocean" : ""}`} data-active={onTop} onClick={() => setSetting("miniAlwaysOnTop", !onTop)} aria-label="Always on top" title="Always on top">
             <Icon name="sparkle" size={13} />
           </button>
           <button className="icon-btn h-6 w-6" onClick={() => setMini(false)} aria-label="Back to full player" title="Full player">

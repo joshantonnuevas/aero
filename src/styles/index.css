@@ -279,7 +279,7 @@ textarea {
   }
 
   .icon-btn {
-    @apply inline-flex h-8 w-8 items-center justify-center rounded-full;
+    @apply relative inline-flex h-8 w-8 items-center justify-center rounded-full;
     color: rgb(var(--navy) / 0.75);
     transition: background 0.15s, color 0.15s, transform 0.1s;
   }
@@ -291,18 +291,49 @@ textarea {
   .icon-btn:active {
     transform: scale(0.94);
   }
+  /* Toggled-on buttons (shuffle, repeat, lyrics, queue…): a lit aqua bubble
+     with a little LED floating centred below it. */
   .icon-btn[data-active="true"] {
     color: rgb(var(--ocean));
+    background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.95), rgb(var(--baby) / 0.9) 55%, rgb(var(--sky) / 0.55));
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--sky)),
+      inset 0 -2px 4px rgb(var(--ocean) / 0.18),
+      0 0 10px rgb(var(--sky) / 0.55);
+  }
+  [data-theme="twilight"] .icon-btn[data-active="true"] {
+    color: rgb(var(--sky));
+    background: radial-gradient(circle at 50% 30%, rgb(var(--sky) / 0.35), rgb(var(--sky) / 0.12) 70%);
   }
   .icon-btn[data-active="true"]::after {
     content: "";
     position: absolute;
-    bottom: 1px;
-    width: 4px;
-    height: 4px;
+    left: 50%;
+    bottom: -8px;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
     border-radius: 999px;
-    background: rgb(var(--ocean));
-    box-shadow: 0 0 6px rgb(var(--ocean));
+    background: radial-gradient(circle at 40% 35%, #fff, rgb(var(--sky)) 45%, rgb(var(--ocean)));
+    box-shadow: 0 0 6px 1px rgb(var(--sky) / 0.9);
+    pointer-events: none;
+  }
+  /* "1" badge on repeat-one. */
+  .repeat-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 999px;
+    font: 700 9px/14px system-ui, sans-serif;
+    color: #fff;
+    text-align: center;
+    background: linear-gradient(180deg, rgb(var(--sky)), rgb(var(--ocean)));
+    border: 1px solid rgb(255 255 255 / 0.85);
+    box-shadow: 0 1px 2px rgb(var(--navy) / 0.35);
+    pointer-events: none;
   }
 
   /* Recessed LCD read-out. */
@@ -651,3 +682,4 @@ html[data-ambient="on"][data-theme="sky"] { --panel-top: rgba(255, 255, 255, 0.7
 html[data-ambient="on"][data-theme="frost"] { --panel-top: rgba(255, 255, 255, 0.8); --panel-bottom: rgba(244, 251, 254, 0.7); }
 html[data-ambient="on"][data-theme="lagoon"] { --panel-top: rgba(255, 255, 255, 0.72); --panel-bottom: rgba(226, 249, 250, 0.56); }
 html[data-ambient="on"][data-theme="twilight"] { --panel-top: rgba(52, 84, 108, 0.8); --panel-bottom: rgba(34, 56, 76, 0.74); }
+.icon-btn.no-led::after { display: none; }
