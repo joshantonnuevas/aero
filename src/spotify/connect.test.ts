@@ -3,7 +3,7 @@ import { pickDevice } from "./connect";
 import type { SpDevice } from "./types";
 
 const dev = (id: string, name: string, type: string, is_active = false): SpDevice => ({ id, name, type, is_active, is_restricted: false, volume_percent: 50 });
-const phone = dev("p", "Lyra's iPhone", "Smartphone", true);
+const phone = dev("p", "My iPhone", "Smartphone", true);
 const pc = dev("c", "DESKTOP-AERO", "Computer");
 const laptop = dev("l", "LAPTOP", "Computer");
 

@@ -62,7 +62,7 @@ let eid = 1;
   (ids as number[]).forEach((tid, i) => entries.push({ id: eid++, playlistId: pid as number, trackId: tid, position: i, addedAt: now - i * 3e6 })),
 );
 let history: HistoryEntry[] = tracks.slice(0, 8).map((t, i) => ({ id: i + 1, source: "local", trackId: t.id, uri: null, title: t.title, artist: t.artist, album: t.album, artwork: t.artwork, duration: t.duration, playedAt: now - i * 2_400_000 }));
-const settings: Record<string, unknown> = { "pref.userName": "LYRA" };
+const settings: Record<string, unknown> = {};
 let searchHist = ["glass", "synthwave"];
 const eq: { name: string; gains: number[] }[] = [];
 
